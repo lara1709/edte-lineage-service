@@ -23,3 +23,16 @@ def test_process_urn_rejects_invalid_urn():
         process_urn(driver, "hello")
 
     driver.session.assert_not_called()
+
+
+def test_write_uses_resource_label_and_urn_property():
+    driver = Mock()
+    session = MagicMock()
+    driver.session = MagicMock()
+    driver.session.return_value.__enter__.return_value = session
+
+    process_urn(driver, "urn:example:customer-123")
+
+    query = session.run.call_args.args[0]
+    assert "(r:Resource {urn: $urn})" in query
+    assert session.run.call_args.kwargs["urn"] == "urn:example:customer-123"
