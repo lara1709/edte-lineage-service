@@ -1,12 +1,31 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 from app.lineage_service import process_urn
-from app.neo4j_client import create_driver
+from app.neo4j_client import create_driver, ensure_constraints
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Make sure the Resource.urn constraint exists when the service starts."""
+
+    driver = create_driver()
+    try:
+        ensure_constraints(driver)
+    except Exception as error:
+        print(f"Warning: could not create constraints: {error}")
+    finally:
+        driver.close()
+
+    yield
+
 
 app = FastAPI(
     title="EDTE Lineage Service",
     description="API for managing data lineage and URNs",
-    version="1.0.0"
+    version="1.0.0",
+    lifespan=lifespan,
 )
 
 class URNRequest(BaseModel):

@@ -1,4 +1,3 @@
-
 import os
 
 from neo4j import GraphDatabase
@@ -22,13 +21,26 @@ def create_driver():
     return driver
 
 
+RESOURCE_URN_CONSTRAINT = """
+CREATE CONSTRAINT unique_resource_urn IF NOT EXISTS
+FOR (r:Resource) REQUIRE r.urn IS UNIQUE
+"""
+
+
+def ensure_constraints(driver):
+    """Create the uniqueness constraint on Resource.urn (safe to repeat)."""
+
+    with driver.session() as session:
+        session.run(RESOURCE_URN_CONSTRAINT)
+
+
 def write_urn_node(driver, urn: str):
-    """Create or find a canonical URN node in Neo4j."""
+    """Create or find a Resource node in Neo4j."""
 
     with driver.session() as session:
         session.run(
             """
-            MERGE (n:URN {canonical: $urn})
+            MERGE (r:Resource {urn: $urn})
             """,
             urn=urn,
         )
